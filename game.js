@@ -59266,7 +59266,8 @@ const $redo = $('#redoBtn');
 const $rotHint = $('#rotHint');
 const $layerLabel = $('#layerLabel');
 const $eraser = $('#eraserBtn');
-
+const $coordHint = $('#coordHint');
+const $coordBadge = $('#coordBadge');
 const state = {
   mode: 'free',
   bricks: [],
@@ -59342,6 +59343,128 @@ const boardMat = new MeshStandardMaterial({ color: new Color('#5d9b57'), roughne
 const studMat = new MeshStandardMaterial({ color: new Color('#68a861'), roughness: 0.9 });
 const studGeo = new CylinderGeometry(0.26, 0.26, 0.16, 12);
 
+/* ------------------------------------------------------------------ *
+ * 底板边缘的坐标刻度：每格一条短刻度、每 4 格一个数字，
+ * 悬在板边外侧；板子换尺寸时跟着重建。
+ * ------------------------------------------------------------------ */
+let rulerGroup = null;
+let showRuler = true;
+const rulerTexCache = new Map();
+const rulerMatCache = new Map();
+
+function rulerNumTex(num) {
+  const key = num + '@' + BOARD;
+  const hit = rulerTexCache.get(key);
+  if (hit) return hit;
+  const S = 128;
+  const cv = document.createElement('canvas');
+  cv.width = S;
+  cv.height = S;
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, S, S);
+  ctx.fillStyle = 'rgba(24,44,78,0.78)';
+  ctx.font = 'bold ' + (num >= 10 ? 66 : 84) + 'px "Segoe UI", system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(num), S / 2, S / 2 + 4);
+  const t = new CanvasTexture(cv);
+  t.colorSpace = SRGBColorSpace;
+  t.anisotropy = 4;
+  rulerTexCache.set(key, t);
+  return t;
+}
+
+function rulerNumMat(num) {
+  const key = num + '@' + BOARD;
+  const hit = rulerMatCache.get(key);
+  if (hit) return hit;
+  const mat = new MeshBasicMaterial({ map: rulerNumTex(num), transparent: true, depthWrite: false });
+  rulerMatCache.set(key, mat);
+  return mat;
+}
+
+function disposeRuler() {
+  if (!rulerGroup) return;
+  scene.remove(rulerGroup);
+  rulerGroup.traverse(o => {
+    if (o.isInstancedMesh) { o.geometry.dispose(); o.material.dispose(); }
+  });
+  rulerGroup = null;
+  rulerMatCache.forEach(m => m.dispose());
+  rulerMatCache.clear();
+  rulerTexCache.forEach(t => t.dispose());
+  rulerTexCache.clear();
+}
+
+function buildBoardRuler() {
+  disposeRuler();
+  const g = new Group();
+  const n = BOARD;
+  const half = n / 2;
+
+  // 四条基线（让刻度有依托，不悬空）
+  const edgeMat = new MeshBasicMaterial({ color: 0x3c6ba8, transparent: true, opacity: 0.55, depthWrite: false });
+  for (const [x, z, w, d] of [
+    [0, half + 0.08, n + 0.16, 0.1], [0, -half - 0.08, n + 0.16, 0.1],
+    [-half - 0.08, 0, 0.1, n + 0.16], [half + 0.08, 0, 0.1, n + 0.16],
+  ]) {
+    const base = new Mesh(new PlaneGeometry(w, d), edgeMat);
+    base.rotation.x = -Math.PI / 2;
+    base.position.set(x, 0.012, z);
+    base.renderOrder = 1;
+    base.frustumCulled = false;
+    g.add(base);
+  }
+
+  // 每格一条短刻度
+  const tickGeo = new BoxGeometry(0.085, 0.03, 0.4);
+  const tickMat = new MeshBasicMaterial({ color: 0x35619c, transparent: true, opacity: 0.78, depthWrite: false });
+  const ticks = new InstancedMesh(tickGeo, tickMat, n * 4);
+  const m = new Matrix4();
+  let k = 0;
+  for (let i = 0; i < n; i++) {
+    const c = i + 0.5 - half;
+    // 前 / 后
+    for (const z of [half + 0.2, -half - 0.2]) {
+      m.makeRotationY(0);
+      m.setPosition(c, 0.02, z);
+      ticks.setMatrixAt(k++, m);
+    }
+    // 左 / 右
+    for (const x of [-half - 0.2, half + 0.2]) {
+      m.makeRotationY(Math.PI / 2);
+      m.setPosition(x, 0.02, c);
+      ticks.setMatrixAt(k++, m);
+    }
+  }
+  ticks.instanceMatrix.needsUpdate = true;
+  ticks.frustumCulled = false;
+  g.add(ticks);
+
+  // 每 4 格一个数字
+  const labelGeo = new PlaneGeometry(1.0, 1.0);
+  for (let num = 4; num <= n; num += 4) {
+    const mat = rulerNumMat(num);
+    const c = num - 0.5 - half;
+    const spots = [
+      [c, half + 0.72, 0], [c, -half - 0.72, 0],
+      [-half - 0.72, c, -Math.PI / 2], [half + 0.72, c, -Math.PI / 2],
+    ];
+    for (const [x, z, yaw] of spots) {
+      const mesh = new Mesh(labelGeo, mat);
+      mesh.rotation.order = 'YXZ';
+      mesh.rotation.set(-Math.PI / 2, yaw, 0);
+      mesh.position.set(x, 0.02, z);
+      mesh.renderOrder = 2;
+      mesh.frustumCulled = false;
+      g.add(mesh);
+    }
+  }
+  rulerGroup = g;
+  g.visible = showRuler;
+  scene.add(g);
+}
+
 let boardMesh = null;
 let studMesh = null;
 
@@ -59384,9 +59507,11 @@ function buildBoardVisuals() {
   sun.shadow.camera.bottom = -r;
   sun.shadow.camera.far = BOARD * 2.4 + 40;
   sun.shadow.camera.updateProjectionMatrix();
-  const k = BOARD / 32;
-  sun.position.set(19 * k, 30 * k, 15 * k);
-  fill.position.set(-18 * k, 12 * k, -22 * k);
+  const k2 = BOARD / 32;
+  sun.position.set(19 * k2, 30 * k2, 15 * k2);
+  fill.position.set(-18 * k2, 12 * k2, -22 * k2);
+
+  buildBoardRuler();
 }
 
 buildBoardVisuals();
@@ -59720,6 +59845,7 @@ function loadSaved() {
 const BOARD_SIZES = [16, 24, 32, 40, 48, 64];
 const $boardBtn = $('#boardBtn');
 const $boardMenu = $('#boardMenu');
+const $rulerBtn = $('#rulerBtn');
 
 function fitsBoard(b) {
   const t = TYPE_BY_ID[b.type];
@@ -59888,10 +60014,6 @@ function saveUserRecipes() {
   try {
     localStorage.setItem(USER_RECIPE_KEY, JSON.stringify(userRecipes));
   } catch (err) { /* 忽略 */ }
-}
-
-function allRecipes() {
-  return RECIPES.concat(userRecipes);
 }
 
 function findRecipe(id) {
@@ -61148,6 +61270,7 @@ function hidePreview() {
   if (preview) preview.visible = false;
   resetGuideHighlight();
   state.hover = null;
+  if ($coordBadge) $coordBadge.classList.remove('on');
 }
 
 function resetGuideHighlight() {
@@ -61158,6 +61281,11 @@ function resetGuideHighlight() {
 
 function showHover(h) {
   state.hover = h;
+  if ($coordHint) {
+    const on = !!(h && h.brick);
+    $coordHint.textContent = on ? 'x' + (h.brick.x + 1) + ' z' + (h.brick.z + 1) : '—';
+    if ($coordBadge) $coordBadge.classList.toggle('on', on);
+  }
   resetGuideHighlight();
 
   if (h && h.kind === 'guide') {
@@ -61788,7 +61916,7 @@ function isSmallScreen() {
 let mobileUI = isSmallScreen();
 
 const UI_KEY = 'brick-ui-v1';
-const UI_DEF = { topbar: true, palette: true, colorbar: true, thumb: true, side: true, hint: true };
+const UI_DEF = { topbar: true, palette: true, colorbar: true, thumb: true, side: true, hint: true, ruler: true };
 const uiState = { ...UI_DEF };
 
 try {
@@ -61865,6 +61993,12 @@ function updateFloatPos() {
 
 function applyUI() {
   for (const k of Object.keys(UI_DEF)) document.body.classList.toggle('ui-off-' + k, !uiState[k]);
+  showRuler = uiState.ruler;
+  if (rulerGroup) rulerGroup.visible = showRuler;
+  if ($rulerBtn) {
+    $rulerBtn.classList.toggle('active', showRuler);
+    $rulerBtn.title = showRuler ? '坐标刻度：开（点击关闭）' : '坐标刻度：关（点击开启）';
+  }
   const items = uiItems();
   const allOn = items.every(it => uiState[it.k]);
   if ($uiToggle) {
@@ -62072,6 +62206,15 @@ if ($fsBtn) {
     } else {
       toast('这个浏览器不支持全屏，可以试试「添加到主屏幕」');
     }
+  });
+}
+
+/* 坐标刻度小按钮：一键开 / 关底板刻度与格号 */
+if ($rulerBtn) {
+  $rulerBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    uiState.ruler = !uiState.ruler;
+    applyUI();
   });
 }
 

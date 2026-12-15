@@ -374,29 +374,6 @@ kbd {
 }
 .swatch.light { box-shadow: inset 0 0 0 1px rgba(23, 43, 77, .2); }
 
-.tools { display: flex; gap: 6px; margin-bottom: 8px; }
-.tool-btn {
-  flex: 1;
-  height: 34px;
-  border-radius: 10px;
-  font-size: 12px;
-  color: var(--ink-soft);
-  background: rgba(255, 255, 255, .7);
-  box-shadow: inset 0 0 0 1px var(--line);
-  transition: all .15s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-}
-.tool-btn:hover { background: #fff; color: var(--ink); }
-.tool-btn.active {
-  background: var(--accent);
-  color: #fff;
-  box-shadow: 0 6px 12px -6px rgba(224, 52, 44, .8);
-}
-.tool-btn.active kbd { border-color: rgba(255, 255, 255, .4); color: #fff; background: rgba(255, 255, 255, .14); }
-
 .layer {
   display: flex;
   align-items: center;
@@ -540,7 +517,6 @@ kbd {
   font-size: 13px;
   flex: none;
 }
-.recipe-card .go.soft { background: rgba(23, 43, 77, .08); color: var(--ink-soft); }
 
 .recipe-head {
   display: flex;
@@ -744,6 +720,37 @@ kbd {
   pointer-events: none;
 }
 .hintbar span { display: flex; align-items: center; gap: 4px; }
+.coordbadge {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 13;
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, .82);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .9), 0 8px 18px -14px rgba(23, 43, 77, .7);
+  font-size: 11px;
+  font-weight: 600;
+  color: #2b6fd6;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .3px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .14s ease;
+}
+.coordbadge.on { opacity: 1; }
+@media (min-width: 1241px) {
+  .coordbadge { bottom: 58px; }
+}
+@media (max-width: 980px) {
+  .coordbadge { bottom: auto; top: 106px; font-size: 12px; padding: 5px 13px; }
+}
+@media (max-width: 980px) and (orientation: landscape) {
+  .coordbadge { top: auto; bottom: 12px; }
+}
 
 .toasts {
   position: fixed;
@@ -813,6 +820,9 @@ kbd {
 .ui-toggle:hover { background: #223c66; }
 .fs-btn { background: #2b6fd6; }
 .fs-btn:hover { background: #2560bb; }
+.ruler-btn.active { background: #2b6fd6; }
+.ruler-btn.active:hover { background: #2560bb; }
+.ruler-btn svg { display: block; }
 
 /* 方向盘：点一下把最近放下的那块挪一格（手机用，鼠标有键盘箭头） */
 .dpad {
@@ -1417,38 +1427,26 @@ body.ui-off-topbar .quickbar { top: 14px; }
   /* 颜色列收起来时，右下按钮贴回边角 */
   body.ui-off-colorbar .float-stack { right: 8px; }
   body.ui-off-colorbar .panel-menu { right: 8px; }
-  .recipe-list { max-height: none; }
 }
 
-/* 版权角标：贴底居中，白底小胶囊，压在任何画面上都看得清，不挡点击 */
-.credit {
-  position: fixed;
-  left: 50%;
-  bottom: 3px;
-  transform: translateX(-50%);
-  z-index: 16;
-  padding: 2px 10px;
-  border-radius: 99px;
-  background: rgba(255, 255, 255, .78);
-  box-shadow: 0 4px 12px -8px rgba(16, 32, 56, .5);
-  font-size: 11px;
-  line-height: 1.3;
-  letter-spacing: .6px;
-  color: #3b5678;
-  pointer-events: none;
-  user-select: none;
-  white-space: nowrap;
+/* 版权角标：跟在 BRICK STUDIO 后面，小字，随标题栏一起隐藏 */
+.brand-main {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
 }
-@media (max-width: 760px) {
-  .credit {
-    bottom: 2px;
-    padding: 1px 8px;
-    font-size: 10px;
-    letter-spacing: .4px;
-    color: #35506f;
-  }
-  /* 底部面板给版权角标留一条空，别压住最后一排砖的名字 */
-  .palette { padding-bottom: 22px; }
+.credit {
+  font-style: normal;
+  font-size: 8px;
+  line-height: 1;
+  letter-spacing: .2px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: none;
+  pointer-events: none;
 }
 
 </style>
@@ -1458,7 +1456,7 @@ body.ui-off-topbar .quickbar { top: 14px; }
 <header class="topbar" id="topbar">
   <div class="brand">
     <span class="logo"><i></i><i></i><i></i><i></i></span>
-    <span class="brand-text"><b>积木工坊</b><small>BRICK STUDIO</small></span>
+    <span class="brand-text"><b>积木工坊</b><span class="brand-main"><small>BRICK STUDIO</small><i class="credit">版权所有©小虫</i></span></span>
   </div>
 
   <nav class="modes" id="modeTabs">
@@ -1531,6 +1529,8 @@ body.ui-off-topbar .quickbar { top: 14px; }
   <span><kbd>Q</kbd><kbd>E</kbd> 上下层</span>
 </div>
 
+<div class="coordbadge" id="coordBadge"><i id="coordHint">—</i></div>
+
 <div class="toasts" id="toasts"></div>
 <div class="confetti-layer" id="confetti"></div>
 
@@ -1547,14 +1547,20 @@ body.ui-off-topbar .quickbar { top: 14px; }
 <div class="float-stack" id="floatStack">
   <button class="ui-toggle" id="panelBtn" title="显示 / 收起各个窗口" aria-label="显示或收起各个窗口">▦</button>
   <button class="ui-toggle" id="uiToggle" title="全部收起" aria-label="全部收起">✕</button>
+  <button class="ui-toggle ruler-btn" id="rulerBtn" title="坐标刻度：开（点击关闭）" aria-label="坐标刻度开关">
+    <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+      <line x1="2" y1="13" x2="18" y2="13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="5" y1="13" x2="5" y2="8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="10" y1="13" x2="10" y2="6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="15" y1="13" x2="15" y2="8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>
+  </button>
   <button class="ui-toggle fs-btn" id="fsBtn" title="全屏" aria-label="全屏">⛶</button>
 </div>
 
 <div class="panel-menu" id="panelMenu" hidden></div>
 <div class="board-menu" id="boardMenu" hidden></div>
 <input type="file" id="recipeFile" accept=".json,application/json" hidden>
-
-<div class="credit" id="credit">版权所有©小虫</div>
 
 <script>
 /* 积木工坊 · Brick Studio — 自动生成的单文件版本（源码见 js/，改完运行 python build.py） */
@@ -60825,7 +60831,8 @@ const $redo = $('#redoBtn');
 const $rotHint = $('#rotHint');
 const $layerLabel = $('#layerLabel');
 const $eraser = $('#eraserBtn');
-
+const $coordHint = $('#coordHint');
+const $coordBadge = $('#coordBadge');
 const state = {
   mode: 'free',
   bricks: [],
@@ -60901,6 +60908,128 @@ const boardMat = new MeshStandardMaterial({ color: new Color('#5d9b57'), roughne
 const studMat = new MeshStandardMaterial({ color: new Color('#68a861'), roughness: 0.9 });
 const studGeo = new CylinderGeometry(0.26, 0.26, 0.16, 12);
 
+/* ------------------------------------------------------------------ *
+ * 底板边缘的坐标刻度：每格一条短刻度、每 4 格一个数字，
+ * 悬在板边外侧；板子换尺寸时跟着重建。
+ * ------------------------------------------------------------------ */
+let rulerGroup = null;
+let showRuler = true;
+const rulerTexCache = new Map();
+const rulerMatCache = new Map();
+
+function rulerNumTex(num) {
+  const key = num + '@' + BOARD;
+  const hit = rulerTexCache.get(key);
+  if (hit) return hit;
+  const S = 128;
+  const cv = document.createElement('canvas');
+  cv.width = S;
+  cv.height = S;
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, S, S);
+  ctx.fillStyle = 'rgba(24,44,78,0.78)';
+  ctx.font = 'bold ' + (num >= 10 ? 66 : 84) + 'px "Segoe UI", system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(num), S / 2, S / 2 + 4);
+  const t = new CanvasTexture(cv);
+  t.colorSpace = SRGBColorSpace;
+  t.anisotropy = 4;
+  rulerTexCache.set(key, t);
+  return t;
+}
+
+function rulerNumMat(num) {
+  const key = num + '@' + BOARD;
+  const hit = rulerMatCache.get(key);
+  if (hit) return hit;
+  const mat = new MeshBasicMaterial({ map: rulerNumTex(num), transparent: true, depthWrite: false });
+  rulerMatCache.set(key, mat);
+  return mat;
+}
+
+function disposeRuler() {
+  if (!rulerGroup) return;
+  scene.remove(rulerGroup);
+  rulerGroup.traverse(o => {
+    if (o.isInstancedMesh) { o.geometry.dispose(); o.material.dispose(); }
+  });
+  rulerGroup = null;
+  rulerMatCache.forEach(m => m.dispose());
+  rulerMatCache.clear();
+  rulerTexCache.forEach(t => t.dispose());
+  rulerTexCache.clear();
+}
+
+function buildBoardRuler() {
+  disposeRuler();
+  const g = new Group();
+  const n = BOARD;
+  const half = n / 2;
+
+  // 四条基线（让刻度有依托，不悬空）
+  const edgeMat = new MeshBasicMaterial({ color: 0x3c6ba8, transparent: true, opacity: 0.55, depthWrite: false });
+  for (const [x, z, w, d] of [
+    [0, half + 0.08, n + 0.16, 0.1], [0, -half - 0.08, n + 0.16, 0.1],
+    [-half - 0.08, 0, 0.1, n + 0.16], [half + 0.08, 0, 0.1, n + 0.16],
+  ]) {
+    const base = new Mesh(new PlaneGeometry(w, d), edgeMat);
+    base.rotation.x = -Math.PI / 2;
+    base.position.set(x, 0.012, z);
+    base.renderOrder = 1;
+    base.frustumCulled = false;
+    g.add(base);
+  }
+
+  // 每格一条短刻度
+  const tickGeo = new BoxGeometry(0.085, 0.03, 0.4);
+  const tickMat = new MeshBasicMaterial({ color: 0x35619c, transparent: true, opacity: 0.78, depthWrite: false });
+  const ticks = new InstancedMesh(tickGeo, tickMat, n * 4);
+  const m = new Matrix4();
+  let k = 0;
+  for (let i = 0; i < n; i++) {
+    const c = i + 0.5 - half;
+    // 前 / 后
+    for (const z of [half + 0.2, -half - 0.2]) {
+      m.makeRotationY(0);
+      m.setPosition(c, 0.02, z);
+      ticks.setMatrixAt(k++, m);
+    }
+    // 左 / 右
+    for (const x of [-half - 0.2, half + 0.2]) {
+      m.makeRotationY(Math.PI / 2);
+      m.setPosition(x, 0.02, c);
+      ticks.setMatrixAt(k++, m);
+    }
+  }
+  ticks.instanceMatrix.needsUpdate = true;
+  ticks.frustumCulled = false;
+  g.add(ticks);
+
+  // 每 4 格一个数字
+  const labelGeo = new PlaneGeometry(1.0, 1.0);
+  for (let num = 4; num <= n; num += 4) {
+    const mat = rulerNumMat(num);
+    const c = num - 0.5 - half;
+    const spots = [
+      [c, half + 0.72, 0], [c, -half - 0.72, 0],
+      [-half - 0.72, c, -Math.PI / 2], [half + 0.72, c, -Math.PI / 2],
+    ];
+    for (const [x, z, yaw] of spots) {
+      const mesh = new Mesh(labelGeo, mat);
+      mesh.rotation.order = 'YXZ';
+      mesh.rotation.set(-Math.PI / 2, yaw, 0);
+      mesh.position.set(x, 0.02, z);
+      mesh.renderOrder = 2;
+      mesh.frustumCulled = false;
+      g.add(mesh);
+    }
+  }
+  rulerGroup = g;
+  g.visible = showRuler;
+  scene.add(g);
+}
+
 let boardMesh = null;
 let studMesh = null;
 
@@ -60943,9 +61072,11 @@ function buildBoardVisuals() {
   sun.shadow.camera.bottom = -r;
   sun.shadow.camera.far = BOARD * 2.4 + 40;
   sun.shadow.camera.updateProjectionMatrix();
-  const k = BOARD / 32;
-  sun.position.set(19 * k, 30 * k, 15 * k);
-  fill.position.set(-18 * k, 12 * k, -22 * k);
+  const k2 = BOARD / 32;
+  sun.position.set(19 * k2, 30 * k2, 15 * k2);
+  fill.position.set(-18 * k2, 12 * k2, -22 * k2);
+
+  buildBoardRuler();
 }
 
 buildBoardVisuals();
@@ -61279,6 +61410,7 @@ function loadSaved() {
 const BOARD_SIZES = [16, 24, 32, 40, 48, 64];
 const $boardBtn = $('#boardBtn');
 const $boardMenu = $('#boardMenu');
+const $rulerBtn = $('#rulerBtn');
 
 function fitsBoard(b) {
   const t = TYPE_BY_ID[b.type];
@@ -61447,10 +61579,6 @@ function saveUserRecipes() {
   try {
     localStorage.setItem(USER_RECIPE_KEY, JSON.stringify(userRecipes));
   } catch (err) { /* 忽略 */ }
-}
-
-function allRecipes() {
-  return RECIPES.concat(userRecipes);
 }
 
 function findRecipe(id) {
@@ -62707,6 +62835,7 @@ function hidePreview() {
   if (preview) preview.visible = false;
   resetGuideHighlight();
   state.hover = null;
+  if ($coordBadge) $coordBadge.classList.remove('on');
 }
 
 function resetGuideHighlight() {
@@ -62717,6 +62846,11 @@ function resetGuideHighlight() {
 
 function showHover(h) {
   state.hover = h;
+  if ($coordHint) {
+    const on = !!(h && h.brick);
+    $coordHint.textContent = on ? 'x' + (h.brick.x + 1) + ' z' + (h.brick.z + 1) : '—';
+    if ($coordBadge) $coordBadge.classList.toggle('on', on);
+  }
   resetGuideHighlight();
 
   if (h && h.kind === 'guide') {
@@ -63347,7 +63481,7 @@ function isSmallScreen() {
 let mobileUI = isSmallScreen();
 
 const UI_KEY = 'brick-ui-v1';
-const UI_DEF = { topbar: true, palette: true, colorbar: true, thumb: true, side: true, hint: true };
+const UI_DEF = { topbar: true, palette: true, colorbar: true, thumb: true, side: true, hint: true, ruler: true };
 const uiState = { ...UI_DEF };
 
 try {
@@ -63424,6 +63558,12 @@ function updateFloatPos() {
 
 function applyUI() {
   for (const k of Object.keys(UI_DEF)) document.body.classList.toggle('ui-off-' + k, !uiState[k]);
+  showRuler = uiState.ruler;
+  if (rulerGroup) rulerGroup.visible = showRuler;
+  if ($rulerBtn) {
+    $rulerBtn.classList.toggle('active', showRuler);
+    $rulerBtn.title = showRuler ? '坐标刻度：开（点击关闭）' : '坐标刻度：关（点击开启）';
+  }
   const items = uiItems();
   const allOn = items.every(it => uiState[it.k]);
   if ($uiToggle) {
@@ -63631,6 +63771,15 @@ if ($fsBtn) {
     } else {
       toast('这个浏览器不支持全屏，可以试试「添加到主屏幕」');
     }
+  });
+}
+
+/* 坐标刻度小按钮：一键开 / 关底板刻度与格号 */
+if ($rulerBtn) {
+  $rulerBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    uiState.ruler = !uiState.ruler;
+    applyUI();
   });
 }
 

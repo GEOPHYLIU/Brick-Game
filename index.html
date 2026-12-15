@@ -21,7 +21,7 @@
 <header class="topbar" id="topbar">
   <div class="brand">
     <span class="logo"><i></i><i></i><i></i><i></i></span>
-    <span class="brand-text"><b>积木工坊</b><small>BRICK STUDIO</small></span>
+    <span class="brand-text"><b>积木工坊</b><span class="brand-main"><small>BRICK STUDIO</small><i class="credit">版权所有©小虫</i></span></span>
   </div>
 
   <nav class="modes" id="modeTabs">
@@ -94,6 +94,8 @@
   <span><kbd>Q</kbd><kbd>E</kbd> 上下层</span>
 </div>
 
+<div class="coordbadge" id="coordBadge"><i id="coordHint">—</i></div>
+
 <div class="toasts" id="toasts"></div>
 <div class="confetti-layer" id="confetti"></div>
 
@@ -110,14 +112,20 @@
 <div class="float-stack" id="floatStack">
   <button class="ui-toggle" id="panelBtn" title="显示 / 收起各个窗口" aria-label="显示或收起各个窗口">▦</button>
   <button class="ui-toggle" id="uiToggle" title="全部收起" aria-label="全部收起">✕</button>
+  <button class="ui-toggle ruler-btn" id="rulerBtn" title="坐标刻度：开（点击关闭）" aria-label="坐标刻度开关">
+    <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+      <line x1="2" y1="13" x2="18" y2="13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="5" y1="13" x2="5" y2="8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="10" y1="13" x2="10" y2="6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="15" y1="13" x2="15" y2="8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>
+  </button>
   <button class="ui-toggle fs-btn" id="fsBtn" title="全屏" aria-label="全屏">⛶</button>
 </div>
 
 <div class="panel-menu" id="panelMenu" hidden></div>
 <div class="board-menu" id="boardMenu" hidden></div>
 <input type="file" id="recipeFile" accept=".json,application/json" hidden>
-
-<div class="credit" id="credit">版权所有©小虫</div>
 
 <script src="game.js"></script>
 <script>
