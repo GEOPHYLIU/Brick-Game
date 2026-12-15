@@ -1,0 +1,16 @@
+{
+  "name": "积木工坊 · Brick Studio",
+  "short_name": "积木工坊",
+  "description": "3D 积木搭建小游戏：自由搭建、43 份图纸、关卡挑战。",
+  "lang": "zh-CN",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#eef4fb",
+  "theme_color": "#2b6fd6",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

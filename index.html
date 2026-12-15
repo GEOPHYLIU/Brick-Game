@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2b6fd6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="积木工坊">
+<meta name="description" content="3D 积木搭建小游戏：自由搭建、43 份图纸、关卡挑战。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>积木工坊 · Brick Studio</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="topbar" id="topbar">
+  <div class="brand">
+    <span class="logo"><i></i><i></i><i></i><i></i></span>
+    <span class="brand-text"><b>积木工坊</b><small>BRICK STUDIO</small></span>
+  </div>
+
+  <nav class="modes" id="modeTabs">
+    <button data-mode="free" class="active"><span>自由搭建</span></button>
+    <button data-mode="guide"><span>图纸模式</span></button>
+    <button data-mode="challenge"><span>关卡挑战</span></button>
+  </nav>
+
+  <div class="top-actions">
+    <button class="icon-btn" id="undoBtn" title="撤销 (Ctrl+Z)">↶</button>
+    <button class="icon-btn" id="redoBtn" title="重做 (Ctrl+Y)">↷</button>
+    <button class="icon-btn" id="viewBtn" title="复位视角">⌖</button>
+    <button class="pill" id="saveBtn" title="保存到本机">保存</button>
+    <button class="pill" id="shotBtn" title="导出一张作品图">截图</button>
+    <button class="pill" id="boardBtn" title="选择底板大小">32×32</button>
+    <button class="pill danger" id="clearBtn" title="清空所有积木">清空</button>
+  </div>
+</header>
+
+<aside class="palette panel">
+  <div class="panel-head">
+    <h3>积木</h3>
+    <span class="hint" id="typeHint">点选一块</span>
+  </div>
+  <button class="panel-x" data-panel-close="palette" aria-label="收起积木窗口" title="收起积木窗口">✕</button>
+  <div class="type-grid" id="typeGrid"></div>
+
+  <div class="layer">
+    <button id="layerDown" title="降低放置高度 (Q)">−</button>
+    <span id="layerLabel">高度 +0</span>
+    <button id="layerUp" title="抬高放置高度 (E)">+</button>
+  </div>
+</aside>
+
+<div class="quickbar" id="quickBar">
+  <button class="qb" data-tool="build" title="拼搭：点一下放一块">
+    <span class="qb-ico">＋</span><span class="qb-txt">拼搭</span>
+  </button>
+  <button class="qb" id="rotateBtn" data-tool="rotate" title="换方向 (R)">
+    <span class="qb-ico">⟳</span><span class="qb-txt">旋转 <i id="rotHint">0°</i></span>
+  </button>
+  <button class="qb" id="eraserBtn" data-tool="erase" title="拆除：点一下拆一块">
+    <span class="qb-ico">✕</span><span class="qb-txt">拆除</span>
+  </button>
+</div>
+
+<aside class="colorbar panel">
+  <div class="panel-head">
+    <h3>颜色</h3>
+  </div>
+  <button class="panel-x" data-panel-close="colorbar" aria-label="收起颜色窗口" title="收起颜色窗口">✕</button>
+  <div class="color-grid" id="colorGrid"></div>
+</aside>
+
+<aside class="recipe-thumb panel" id="recipeThumb" hidden>
+  <div class="thumb-head"><b id="thumbName"></b><span id="thumbMeta"></span></div>
+  <button class="panel-x" data-panel-close="thumb" aria-label="收起图纸示意" title="收起图纸示意">✕</button>
+  <canvas id="thumbCanvas"></canvas>
+</aside>
+
+<aside class="sidepanel panel" id="sidePanel"></aside>
+
+<div class="hintbar" id="hintbar">
+  <span><kbd>左键</kbd> 放置</span>
+  <span><kbd>右键</kbd> 拆除</span>
+  <span><kbd>拖动</kbd> 旋转视角</span>
+  <span><kbd>滚轮</kbd> 缩放</span>
+  <span><kbd>R</kbd> 换方向</span>
+  <span><kbd>方向键</kbd> 微调一格</span>
+  <span><kbd>Q</kbd><kbd>E</kbd> 上下层</span>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<div class="confetti-layer" id="confetti"></div>
+
+<div class="dpad" id="dpad" hidden>
+  <button class="dp-arrow up" data-dir="up" aria-label="往里挪一格" title="往里挪一格">▲</button>
+  <button class="dp-arrow left" data-dir="left" aria-label="往左挪一格" title="往左挪一格">◀</button>
+  <span class="dp-dot" aria-hidden="true"></span>
+  <button class="dp-arrow right" data-dir="right" aria-label="往右挪一格" title="往右挪一格">▶</button>
+  <button class="dp-arrow down" data-dir="down" aria-label="往外挪一格" title="往外挪一格">▼</button>
+  <button class="dp-x" id="dpadHide" aria-label="收起方向盘" title="收起方向盘">✕</button>
+</div>
+<button class="dpad-open" id="dpadOpen" hidden aria-label="打开方向盘" title="方向盘：一格一格挪最近放下的积木">✛</button>
+
+<div class="float-stack" id="floatStack">
+  <button class="ui-toggle" id="panelBtn" title="显示 / 收起各个窗口" aria-label="显示或收起各个窗口">▦</button>
+  <button class="ui-toggle" id="uiToggle" title="全部收起" aria-label="全部收起">✕</button>
+  <button class="ui-toggle fs-btn" id="fsBtn" title="全屏" aria-label="全屏">⛶</button>
+</div>
+
+<div class="panel-menu" id="panelMenu" hidden></div>
+<div class="board-menu" id="boardMenu" hidden></div>
+<input type="file" id="recipeFile" accept=".json,application/json" hidden>
+
+<div class="credit" id="credit">版权所有©小虫</div>
+
+<script src="game.js"></script>
+<script>
+  // 手机版：注册离线缓存（仅 http/https 下有效，本地双击打开时静默跳过）
+  if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+</script>
+</body>
+</html>
